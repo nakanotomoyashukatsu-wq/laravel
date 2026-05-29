@@ -159,7 +159,10 @@
     <h1>📚 {{ isset($editingReview) ? 'レビュー編集' : 'レビュー新規登録' }}</h1>
 
     <!-- 💡 フォームの開始はここ1箇所だけに統一します -->
-    <form action="{{ isset($editingReview) ? '/syoseki/reviewUpdate' : '/syoseki/reviewRegistration' }}" method="post" id="review-form">
+    {{-- 変更前 --}}
+    {{-- <form action="{{ isset($editingReview) ? '/syoseki/reviewUpdate' : '/syoseki/reviewRegistration' }}" method="post" id="review-form"> --}}
+    {{-- 変更後 --}}
+    <form action="{{ isset($editingReview) ? '/syoseki/reviewConfirm' : '/syoseki/reviewRegistration' }}" method="post" id="review-form">
         @csrf
         <input type="hidden" name="syoseki_id" value="{{ $book->id }}">
 

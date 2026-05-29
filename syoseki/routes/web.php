@@ -1,28 +1,35 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\LoginController;
-use App\Http\Controllers\DbController; 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\BookController;
+use App\Http\Controllers\TopController;
+use App\Http\Controllers\DbController;
 
-Route::get('/', fn() => redirect('/edit'));
+Route::get('/', function () {
+    return view('index');
+});
 
-// ログイン関連
-Route::get('/login', fn() => view('login'))->name('login');
-Route::post('/syoseki/usercheck', [LoginController::class, 'usercheck']);
-Route::get('/home', [LoginController::class, 'home']);
-Route::get('/logout', [LoginController::class, 'logout']);
+Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 
-// 登録関連 
-Route::get('/register', [DbController::class, 'showRegister']);
-Route::post('/register', [DbController::class, 'register']);
+Route::get('/books', [BookController::class, 'index'])->name('books.index');
 
-// 経理メニュー
-Route::get('/keiri', [DbController::class, 'keiriMenu']);
+Route::post('/review/store', [ReviewController::class, 'store'])->name('review.store');
 
-// editメニュー
-Route::get('/edit/{id}', [DbController::class, 'showEdit']);
+Route::post('/syoseki/usercheck', [DbController::class, 'usercheck']);
 
-// reviewメニュー
-Route::get('/review', [DbController::class, 'showReview']);
+Route::get('/syoseki/top', [DbController::class, 'index']);
 
-Route::get('/syoseki/review/{id}', [DbController::class, 'showSyosekiReview'])->name('syoseki.review');
+Route::get('/syoseki/set-id/{id}', [DbController::class, 'setsyoseki_id']);
+
+Route::get('/syoseki/review/{id}', [DbController::class, 'review'])->name('syoseki.review');
+
+Route::post('/syoseki/reviewRegistration', [DbController::class, 'reviewRegistration']);
+
+Route::get('/show', [BookController::class, 'showBook']);
+Route::get('/syoseki/review/create/{id}', [DbController::class, 'reviewCreate'])->name('syoseki.review.create');
+Route::post('/syoseki/reviewUpdate', [DbController::class, 'reviewUpdate']);
+Route::post('/syoseki/reviewDelete', [DbController::class, 'reviewDelete']);
+
+Route::post('/syoseki/reviewConfirm', [DbController::class, 'reviewConfirm']);

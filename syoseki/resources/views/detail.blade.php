@@ -125,12 +125,17 @@
 <body>
 
     <div class="main-container">
-        <h1>📚 書籍レビュー閲覧</h1>
+    <h1>📚 書籍レビュー閲覧</h1>
     @if (session('flash_message'))
     <div style="background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; padding: 12px; border-radius: 6px; width: 100%; max-width: 800px; box-sizing: border-box; margin-bottom: 20px; font-weight: bold; text-align: center;">
         {{ session('flash_message') }}
     </div>
-@endif
+    @endif
+    @if(request('cancel') == 1)
+    <div style="background-color: #fff3cd; color: #856404; border: 1px solid #ffc107; padding: 12px; border-radius: 6px; width: 100%; max-width: 800px; box-sizing: border-box; margin-bottom: 20px; font-weight: bold; text-align: center;">
+        キャンセルしました
+    </div>
+    @endif
         <div class="book-detail-card">
     @if(!empty($book->isbn))
         <img src="{{ asset('images/' . $book->isbn . '.png') }}" alt="{{ $book->title }}" class="book-image">
@@ -154,21 +159,31 @@
 </div>
 
         <div class="history-card">
-    <h2 class="history-title">この書籍への過去のレビュー</h2>
-    <!-- 💡 【追加】レビューの検索フォームエリア -->
-<div class="search-form-box" style="background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 15px; margin-bottom: 20px;">
-    <form action="{{ route('syoseki.review', $book->id) }}" method="get" style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
+    <!-- 💡 【変更】タイトルの横に検索欄を開閉するボタンを追加 -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2 class="history-title" style="margin: 0;">この書籍への過去のレビュー</h2>
+        <button type="button" onclick="toggleSearchForm()" style="padding: 6px 12px; font-size: 13px; cursor: pointer; border-radius: 4px; border: 1px solid #ccc; background: #fff;">
+            🔍
+        </button>
+    </div>
+
+    <!-- 💡 【変更】JavaScriptで制御するために id="searchFormBox" を追加。検索中なら最初からflexで表示 -->
+    @php
+        $isSearching = request()->hasAny(['search_syain', 'search_rating', 'search_comment']);
+    @endphp
+<div id="searchFormBox" class="search-form-box" style="background: #fafafa; display: {{ $isSearching ? 'flex' : 'none' }}; border: 1px solid #eee; border-radius: 6px; padding: 15px; margin-bottom: 20px;">
+    <form action="{{ route('syoseki.review', $book->id) }}" method="get" style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; width: 100%;">
         
         <!-- ① 社員IDで検索 -->
         <div style="flex: 1; min-width: 150px;">
             <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">社員ID</label>
-            <input type="text" name="search_syain" value="{{ request('search_syain') }}" class="textarea-input" style="height: 35px; padding: 6px;" placeholder="社員IDを入力">
+            <input type="text" name="search_syain" value="{{ request('search_syain') }}" class="textarea-input" style="height: 35px; padding: 6px; width: 100%; box-sizing: border-box;" placeholder="社員IDを入力">
         </div>
 
         <!-- ② おすすめ度で検索 -->
         <div style="width: 130px;">
             <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">おすすめ度</label>
-            <select name="search_rating" class="textarea-input" style="height: 35px; padding: 6px; cursor: pointer;">
+            <select name="search_rating" class="textarea-input" style="height: 35px; padding: 6px; cursor: pointer; width: 100%; box-sizing: border-box;">
                 <option value="">すべて</option>
                 @for($i = 5; $i >= 1; $i--)
                     <option value="{{ $i }}" {{ request('search_rating') == $i ? 'selected' : '' }}>{{ $i }} / 5</option>
@@ -179,14 +194,14 @@
         <!-- ③ コメント内容で検索 -->
         <div style="flex: 2; min-width: 200px;">
             <label class="form-label" style="font-size: 12px; margin-bottom: 4px;">コメント内容</label>
-            <input type="text" name="search_comment" value="{{ request('search_comment') }}" class="textarea-input" style="height: 35px; padding: 6px;" placeholder="キーワードを入力">
+            <input type="text" name="search_comment" value="{{ request('search_comment') }}" class="textarea-input" style="height: 35px; padding: 6px; width: 100%; box-sizing: border-box;" placeholder="キーワードを入力">
         </div>
 
         <!-- 検索・クリアボタン -->
         <div style="display: flex; gap: 8px;">
-            <button type="submit" class="submit-btn" style="padding: 8px 20px; font-size: 13px;">検索</button>
-            @if(request()->hasAny(['search_syain', 'search_rating', 'search_comment']))
-                <a href="{{ route('syoseki.review', $book->id) }}" class="btn btn-cancel" style="padding: 8px 15px; font-size: 13px; border: 1px solid #ccc; line-height: 1.4;">クリア</a>
+            <button type="submit" class="submit-btn" style="padding: 8px 20px; font-size: 13px; height: 35px;">検索</button>
+            @if($isSearching)
+                <a href="{{ route('syoseki.review', $book->id) }}" class="btn btn-cancel" style="padding: 8px 15px; font-size: 13px; border: 1px solid #ccc; line-height: 1.4; height: 35px; box-sizing: border-box; text-decoration: none; background: #fff; color: #333; display: flex; align-items: center;">クリア</a>
             @endif
         </div>
     </form>
@@ -234,6 +249,17 @@
     </div>
 
     <script>
+    // 💡 ボタンを押したときに検索欄の表示・非表示（flex）を切り替える
+    function toggleSearchForm() {
+        const searchForm = document.getElementById('searchFormBox');
+        // Blade側で初期状態が空（インライン未指定扱い）になるのを防ぐため、計算されたCSSまたは現在の状態をチェック
+        if (searchForm.style.display === 'none' || searchForm.style.display === '') {
+            searchForm.style.display = 'flex';
+        } else {
+            searchForm.style.display = 'none';
+        }
+    }
+
     // コメント枠をクリックしたときにフォームを開き、元の文字を隠す
     function openEditForm(id) {
         document.getElementById('edit-form-' + id).style.display = 'block';
